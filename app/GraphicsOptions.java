@@ -7,7 +7,9 @@ import android.system.*;
 
 
 final class GraphicsOptions {
-    static final int[] HEIGHTS={720,540,450,360};
+    /** 1080p is the docked mode of the game. It is last because the others are saved by their number. */
+    static final int[] HEIGHTS={720,540,450,360,1080};
+    static final int DOCKED=4;
     static final int[] SHADOWS={100,75,50};
     final int shadowIndex;
     static final String[] MODES=GraphicsProfile.MODES;
@@ -15,13 +17,13 @@ final class GraphicsOptions {
     final GraphicsProfile device;
     final GraphicsProfile.Choice choice,custom;
     final int preset,height,cap;
-    final boolean threaded,low,compactLighting;
+    final boolean threaded,low,compactLighting,docked;
     final long available;
     final boolean pressure;
     GraphicsOptions(Context context){
         ActivityManager manager=context.getSystemService(ActivityManager.class);
         ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();manager.getMemoryInfo(m);
-        device=new GraphicsProfile(Build.MODEL,Build.SOC_MODEL,Build.HARDWARE,m.totalMem>>20,manager.isLowRamDevice());
+        device=new GraphicsProfile(Build.MODEL,Build.VERSION.SDK_INT>=31?Build.SOC_MODEL:"",Build.HARDWARE,m.totalMem>>20,manager.isLowRamDevice());
         available=m.availMem>>20;pressure=m.lowMemory;
         SharedPreferences p=prefs(context);
         compactLighting=p.getBoolean("compactLighting",false);
@@ -33,14 +35,20 @@ final class GraphicsOptions {
         custom=new GraphicsProfile.Choice(p.getInt("ram",0),p.getBoolean("target60",true),
             p.getBoolean("replay",device.tuned),p.getInt("renderer",device.tuned?1:0));
         choice=profile(preset);
-        height=HEIGHTS[scaleIndex(preset,p)];
+        docked=docked(context);
+        height=HEIGHTS[docked?DOCKED:scaleIndex(preset,p)];
         cap=limit(choice.ram);
         threaded=GraphicsProfile.threaded(choice,cap);
         low=device.singleWorker(preset,cap);
     }
     int scaleIndex(int selected,SharedPreferences p){
-        if(selected==GraphicsProfile.CUSTOM)return Math.max(0,Math.min(HEIGHTS.length-1,p.getInt("scaleIndex",0)));
+        if(selected==GraphicsProfile.CUSTOM)return Math.max(0,Math.min(DOCKED-1,p.getInt("scaleIndex",0)));
         return device.lightweight(selected)?1:0;
+    }
+    /** Shared with Handheld / Docked in the pause menu, so both always show the same choice. */
+    private static boolean docked(Context c){
+        try{return PadOptions.load(new java.io.File(c.getFilesDir(),"nx2a"))[4]==1;}
+        catch(java.io.IOException e){return false;}
     }
     GraphicsProfile.Choice profile(int selected){
         return selected==GraphicsProfile.CUSTOM?custom:device.recommended(selected);

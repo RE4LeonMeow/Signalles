@@ -87,12 +87,16 @@ static void signalless_release_touch(void) {
         scope=scope.replace(b'k == tab ? C_WHITE : C_DIM',b'C_INK').replace(b'k == cur ? C_WHITE : C_DIM',b'k == cur ? C_INK : C_VALUE').replace(b'on ? C_WHITE : C_DIM',b'on ? C_VALUE : C_WHITE')
         data=data[:start]+scope+data[end:]
         data=change(data,'int use720 = fit && !mikux_fallback && wh > 720 && ww * 9 >= wh * 16',
-            '''static int goal;
-    if(!goal){
+            '''static int handheld,goal;
+    extern int dm_opmode(void);
+    if(!handheld){
         const char *height=getenv("SIGNALLESS_HEIGHT");
-        goal=height ? atoi(height) : 720;
-        if(goal!=540 && goal!=450 && goal!=360)goal=720;
+        handheld=height ? atoi(height) : 720;
+        if(handheld!=540 && handheld!=450 && handheld!=360)handheld=720;
     }
+    // Docked, the game draws 1920x1080 itself. The pause menu can change the mode during play.
+    int want_goal=dm_opmode()==1 ? 1080 : handheld;
+    if(goal!=want_goal){ if(goal)swap_destroy(); goal=want_goal; }
     // Preserve the full logical display and the game's own attachments. Only
     // change the final color target, and never request a larger surface.
     int wide=ww*9>=wh*16;

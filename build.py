@@ -116,6 +116,13 @@ def apply_port(name,data):
     if name=='dm/android/gfx_vk_present.c':
         data=change(data,'case OVM_RESUME: return TR("Resume"', 'case OVM_LAUNCHER: return "Return to launcher";\n    case OVM_RESUME: return TR("Resume"')
         data=change(data,'case OVM_AUDIO: return TR("Select"', 'case OVM_LAUNCHER: return "Exit";\n    case OVM_AUDIO: return TR("Select"')
+    if name=='dm/android/perf_android.c':
+        # Android 10 has no such call and would refuse to load the engine.
+        data=change(data,'int r = ANativeWindow_setFrameRate(w, (float)fps, ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);',
+            '''static int (*set)(ANativeWindow *, float, int8_t);
+    if (!set) set = (int (*)(ANativeWindow *, float, int8_t))dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRate");
+    if (!set) return;
+    int r = set(w, (float)fps, 1 /* fixed source */);''')
     if name=='dm/android/gfx_vk_core.c':
         limit=b'#define ZCF_BYTES (384ull << 20)'
         if data.count(limit)!=1: raise ValueError('Unexpected buffer pool limit')
@@ -177,7 +184,7 @@ os.environ['DM_GAMES_DIR']=str(root/'native/profiles')
 outdir=build/{'evolved':'miku-evolved','old-kit':'miku11','stock':'stock'}[engine]
 if '--java-only' not in sys.argv:
     run(sys.executable,dm/'android/build.py','--game','0100307018934000','--ndk',ndk,
-        '--lib','--release','--jobs','6','--out',outdir,'--adrenotools')
+        '--lib','--release','--api','29' if overlay else '31','--jobs','6','--out',outdir,'--adrenotools')
     run(sys.executable,'native/diagnostic.py',outdir,dm)
 if '--native-only' in sys.argv: sys.exit(0)
 so=outdir/'libdmhost.so'
@@ -223,7 +230,7 @@ with tempfile.TemporaryDirectory(dir=build) as temp:
     run(jdk/'javac.exe','-encoding','UTF-8','--release','8','-classpath',jar,'-d',classes,
         *Path('app').glob('*.java'),tmp/'xyz/signalis/meow/R.java',info,
         *(dm/'android/java/org/nx2a'/f for f in ('GameActivity.java','GameKeyboard.java')))
-    run(java,'-cp',bt/'lib/d8.jar','com.android.tools.r8.D8','--lib',jar,'--min-api','31',
+    run(java,'-cp',bt/'lib/d8.jar','com.android.tools.r8.D8','--lib',jar,'--min-api','29',
         '--release','--output',tmp,*classes.rglob('*.class'))
     with zipfile.ZipFile(apk,'a',compression=zipfile.ZIP_DEFLATED) as z:
         z.write(tmp/'classes.dex','classes.dex')

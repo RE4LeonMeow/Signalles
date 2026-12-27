@@ -50,8 +50,7 @@ final class TitleScreen extends FrameLayout {
         status.setAutoSizeTextTypeUniformWithConfiguration(9,24,1,TypedValue.COMPLEX_UNIT_SP);
         addView(status);
         setOnApplyWindowInsetsListener((v,i)->{
-            Insets cut=i.getInsets(WindowInsets.Type.displayCutout());
-            setPadding(cut.left,cut.top,cut.right,cut.bottom);
+            MenuScreen.cutout(v,i);
             return i;
         });
     }

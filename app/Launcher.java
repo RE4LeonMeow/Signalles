@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
 public final class Launcher extends Activity {
-    private static final int NSP=11, ZIP=12, EXPORT=13, HOST=14, DRIVER=15;
+    private static final int NSP=11, ZIP=12, EXPORT=13, HOST=14, DRIVER=15, SAVE_OUT=16, SAVE_IN=17;
     private static final String KEYS="prod.keys";
     private static final String[] NSP_FILES={Pack.BASE,Pack.UPDATE,KEYS};
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -35,6 +35,12 @@ public final class Launcher extends Activity {
         return root.action(label,()->{if(!busy) click.run();});
     }
     void immersive() {
+        if(Build.VERSION.SDK_INT<30){
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            return;
+        }
         WindowInsetsController c=getWindow().getInsetsController();
         if (c!=null) {
             c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
@@ -73,6 +79,7 @@ public final class Launcher extends Activity {
                     sample(credits(1),"playtesters");
                     sample(socials(),"socials");
                     sample(importPage(0),"import");
+                    sample(importPage(2),"saves");
                 } catch(IOException ignored){}
             },900);
         File old=new File(dataRoot(),"previous"), game=new File(dataRoot(),"game");
@@ -106,8 +113,10 @@ public final class Launcher extends Activity {
             picture.setScaleType(ImageView.ScaleType.FIT_XY);
             picture.setImageBitmap(BitmapFactory.decodeStream(in));
             WindowManager.LayoutParams all=getWindow().getAttributes();
-            all.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-            getWindow().setAttributes(all);getWindow().setDecorFitsSystemWindows(false);
+            all.layoutInDisplayCutoutMode=Build.VERSION.SDK_INT<30?WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES:
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            getWindow().setAttributes(all);
+            if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
             setContentView(picture);immersive();
         }catch(IOException e){return;}
         stuck=true;
@@ -240,13 +249,14 @@ public final class Launcher extends Activity {
         catch(ActivityNotFoundException | SecurityException e){message("No browser","Open "+address+" on another device.");}
     }
     private static final String[] PLAYTESTERS={"tokyoteddybear_","natnat11191010","ItzRealNiko","itsjordancore",
-        "arepademortadela","alrfahad","volatlaxolotl","pinapile383","250bomboclat_chickennuggets","kittyomaybe"};
+        "arepademortadela","alrfahad","volatlaxolotl","pinapile383","250bomboclat_chickennuggets","kittyomaybe","inarione1"};
     private LibraryScreen credits(int tab){
         LibraryScreen page=new LibraryScreen(this,"CREDITS");
         page.tabs(new String[]{"MADE BY 4WU4","PLAYTESTERS"},tab,i->open(credits(i)));
         page.button(0,"DONE",page::close);
         if(tab==1){
-            for(int i=0;i<PLAYTESTERS.length;i++)page.row(i==0?"Playtesters":"",PLAYTESTERS[i]);
+            for(int i=0;i<PLAYTESTERS.length;i+=2)
+                page.row(i==0?"Playtesters":"",PLAYTESTERS[i]+(i+1<PLAYTESTERS.length?"   /   "+PLAYTESTERS[i+1]:""));
             return page.row("Dedicated to","vee").note("Thank you for testing Signalles.");
         }
         return page
@@ -255,7 +265,7 @@ public final class Launcher extends Activity {
             .row("nx2android","shirai91 and contributors")
             .row("nxnative","seedds")
             .row("MikuXAndroid","4wu4")
-            .row("Graphics drivers","bmdhacks, whitebelyash and K11MCH1")
+            .row("Graphics drivers","bmdhacks, JimVulkan, whitebelyash and K11MCH1")
             .row("Silver font","(c) 2019 Poppy Works")
             .row("Type designers","Itou Hiro, Yoon Design and Wolfgang Wozniak")
             .note("Signalles "+AppVersion.NAME+"   /   Unofficial Android "+AppVersion.CHANNEL);
@@ -373,7 +383,7 @@ public final class Launcher extends Activity {
                 labels.add("System");ids.add(-1);kinds.add("Device");notes.add("The driver that came with this phone.");
                 for(int i=0;i<list.length();i++){
                     org.json.JSONObject row=list.getJSONObject(i);
-                    if(Drivers.compatible(row.optBoolean("mali"),row.getInt("api"))){
+                    if(Drivers.compatible(Drivers.kind(row),row.getInt("api"))){
                         labels.add(row.getString("name"));ids.add(i);
                         kinds.add("Bundled");notes.add("Comes with Signalles. Apply it for the next launch.");
                     }
@@ -450,7 +460,7 @@ public final class Launcher extends Activity {
     private void imports(){open(importPage(0));}
     private LibraryScreen importPage(int tab){
         LibraryScreen page=new LibraryScreen(this,"IMPORT");
-        page.tabs(new String[]{"GAME DATA","NSP FILES","DIAGNOSTICS"},tab,i->open(importPage(i)));
+        page.tabs(new String[]{"GAME DATA","NSP FILES","SAVES","DIAGNOSTICS"},tab,i->open(importPage(i)));
         page.button(0,"DONE",page::close);
         if(tab==0){
             page.row("Game","SIGNALIS 1.4").row("Installation",ready()?"READY":"NO GAME DATA")
@@ -474,6 +484,21 @@ public final class Launcher extends Activity {
                 }));
             if(all)page.button(2,"INSTALL NSP",this::installNsp);
             else page.button(2,"CHOOSE FILE",()->pick(NSP));
+        }else if(tab==2){
+            File progress=Saves.progress(saveRoot());
+            boolean waiting=Saves.waiting(new File(dataRoot(),"game"));
+            page.row(progress==null?"Current save":"Last played",progress==null?"NO SAVE YET":android.text.format.DateFormat.format("yyyy-MM-dd HH:mm",progress.lastModified()).toString())
+                .row("Next launch",waiting?"LOADS THE IMPORTED SAVE":"KEEPS THIS SAVE")
+                .note(waiting?"Tap Play to use the imported save. Your old one is kept.":"Export makes a ZIP. Import also takes a SIGNALIS save from a Switch, as a ZIP.");
+            page.button(1,"EXPORT SAVE",()->{
+                if(progress==null){page.note("There is no save yet. Play until the first save first.");page.invalidate();}
+                else pick(SAVE_OUT);
+            });
+            page.button(2,"IMPORT SAVE",()->{
+                if(!ready()){page.note("Install the game first, then import your save.");page.invalidate();return;}
+                confirm("IMPORT SAVE","Replace the current save with one from a ZIP? The old save is kept on this phone. To get it back, open the menu in the game and choose Game, then Import save.",
+                    "CHOOSE ZIP",()->pick(SAVE_IN));
+            });
         }else{
             page.row("Graphics API","VULKAN").row("Driver",Drivers.label(this))
                 .row("Controls","TOUCH TEST").note("Check the driver and gamepad without launching the game.");
@@ -481,6 +506,7 @@ public final class Launcher extends Activity {
         }
         return page;
     }
+    private File saveRoot(){return new File(getFilesDir(),"save");}
     private String missing(){
         StringBuilder s=new StringBuilder();
         for(String key:NSP_FILES)if(!prefs.contains(key))s.append(s.length()==0?"Still needed:  ":",  ").append(key.equals(Pack.BASE)?"base game NSP":key.equals(KEYS)?KEYS:"update 1.4 NSP");
@@ -525,12 +551,17 @@ public final class Launcher extends Activity {
         catch (SecurityException ignored) {}
     }
     private void pick(int kind) {
-        Intent it=new Intent(kind==EXPORT?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+        Intent it=new Intent(kind==EXPORT||kind==SAVE_OUT?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
         it.addCategory(Intent.CATEGORY_OPENABLE);
-        it.setType(kind==EXPORT?"text/plain":"*/*");
+        it.setType(kind==EXPORT?"text/plain":kind==SAVE_OUT?"application/zip":"*/*");
         if (kind==NSP || kind==ZIP) it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         if (kind==EXPORT) it.putExtra(Intent.EXTRA_TITLE,LogProvider.NAME);
-        startActivityForResult(it,kind);
+        if (kind==SAVE_OUT) it.putExtra(Intent.EXTRA_TITLE,"Signalles-save-"+android.text.format.DateFormat.format("yyyyMMdd",System.currentTimeMillis())+".zip");
+        try{startActivityForResult(it,kind);}
+        catch(ActivityNotFoundException e){
+            if(kind==EXPORT)throw e;
+            message("No file picker","This phone has no app to choose files with.");
+        }
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
@@ -577,6 +608,18 @@ public final class Launcher extends Activity {
                         install(in);
                     }
                     done("SIGNALIS 1.4 installed. Tap Play to start.",true);
+                } else if (request==SAVE_OUT) {
+                    try(OutputStream out=cr.openOutputStream(uri,"wt")){
+                        if(out==null)throw new IOException();
+                        Saves.export(saveRoot(),out);
+                    }
+                    done("Save exported.",true);
+                } else if (request==SAVE_IN) {
+                    try(InputStream in=cr.openInputStream(uri)){
+                        if(in==null)throw new IOException();
+                        Saves.restore(new File(dataRoot(),"game"),in);
+                    }
+                    done("Save imported. The game uses it the next time you tap Play. Your old save is kept.",true);
                 } else if (request==EXPORT) {
                     if(!LogDocument.valid(snapshot))throw new IOException();
                     File source=new File(new File(getCacheDir(),"playtest"),snapshot);
@@ -591,7 +634,9 @@ public final class Launcher extends Activity {
             } catch (Exception e) {
                 done((request==DRIVER?"Driver rejected. Check your GPU, Android version and ARM64 driver ZIP.":
                         request==ZIP?"Could not install. Check the trusted pack format and free space.":
-                        request==NSP?"That file could not be read. Copy it to the phone's own storage and choose it there.":"Could not save log.")+" ("+e.getClass().getSimpleName()+")",false);
+                        request==NSP?"That file could not be read. Copy it to the phone's own storage and choose it there.":
+                        request==SAVE_OUT?"Could not export the save. Check free space and try another folder.":
+                        request==SAVE_IN?"Could not import that save. Your current save is unchanged.":"Could not save log.")+" ("+e.getClass().getSimpleName()+")",false);
             }
         });
     }
@@ -646,7 +691,7 @@ public final class Launcher extends Activity {
         s.append("Device     ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n');
         s.append("Android    ").append(Build.VERSION.RELEASE).append("   /   API ").append(Build.VERSION.SDK_INT).append("   /   ARM64\n");
         GraphicsOptions config=new GraphicsOptions(this);
-        s.append("Game       SIGNALIS 1.4   /   handheld   /   output ").append(config.height).append("p\n");
+        s.append("Game       SIGNALIS 1.4   /   ").append(config.docked?"docked":"handheld").append("   /   output ").append(config.height).append("p\n");
         s.append("Graphics preset      ").append(config.device.name(config.preset)).append('\n');
         s.append("Buffer limit now     ").append(config.cap).append(" MiB   /   Render thread ").append(config.threaded).append('\n');
         s.append("Configured driver    ").append(Drivers.label(this)).append('\n');
@@ -671,6 +716,11 @@ public final class Launcher extends Activity {
         if(recent.isEmpty())s.append("No game timings recorded yet.\n");
         for(String line:recent)s.append(line).append('\n');
         s.append("\nRecent process exits\n");
+        if(Build.VERSION.SDK_INT<30)s.append("Not available before Android 11.\n");
+        else exits(s);
+        return s.toString();
+    }
+    private void exits(StringBuilder s) {
         try{
             ActivityManager manager=getSystemService(ActivityManager.class);
             for(ApplicationExitInfo info:manager.getHistoricalProcessExitReasons(getPackageName(),0,6)){
@@ -688,7 +738,6 @@ public final class Launcher extends Activity {
                     .append("  PSS ").append(info.getPss()/1024).append(" MiB  RSS ").append(info.getRss()/1024).append(" MiB\n");
             }
         }catch(RuntimeException ignored){s.append("Exit history unavailable.\n");}
-        return s.toString();
     }
     private SettingsScreen logsFrom;
     /** The page returns to the settings it was opened from. */

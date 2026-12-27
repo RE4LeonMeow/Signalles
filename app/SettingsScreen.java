@@ -27,7 +27,7 @@ final class SettingsScreen extends MenuScreen {
         "Lower values make the gamepad more transparent.",
         "Controls vibration for touch input and game events.","",
         "Auto detects your phone. Low End saves memory. Custom keeps manual choices.",
-        "Lower values reduce scene and output resolution to save GPU time.",
+        "720p is the default. Lower values save GPU time.",
         "8-bit tests lower precision for glow only. Use Original if colors change.",
         "Lower shadow map resolution softens shadows. Screen resolution stays the same."};
     private static final int[][] GROUPS={{0,1,9},{8,2,3,7,10,11},{4,5,6}};
@@ -40,6 +40,7 @@ final class SettingsScreen extends MenuScreen {
         if(!prefs.getBoolean("lightControls",false) && (pad[2]==30||pad[2]==45))pad[2]=20;
         value=new int[]{0,pad[0],0,0,pad[1],pad[2],pad[3],0,0,0,config.compactLighting?1:0,config.shadowIndex};
         choose(config.preset);
+        if(config.docked)value[9]=GraphicsOptions.DOCKED;
         saved=value.clone();
         populate();
     }
@@ -50,7 +51,7 @@ final class SettingsScreen extends MenuScreen {
         value[2]=Math.max(0,Arrays.binarySearch(LIMITS,choice.ram));
         value[3]=choice.replay?1:0;
         value[7]=choice.mode;
-        value[9]=config.scaleIndex(preset,prefs);
+        value[9]=preset==GraphicsProfile.CUSTOM&&config.docked?GraphicsOptions.DOCKED:config.scaleIndex(preset,prefs);
     }
     private boolean dirty(){return !Arrays.equals(saved,value);}
     void close(){
@@ -62,10 +63,12 @@ final class SettingsScreen extends MenuScreen {
             SharedPreferences.Editor edit=prefs.edit().putInt("preset",value[8])
                     .putBoolean("compactLighting",value[10]==1).putInt("shadowIndex",value[11]);
             if(value[8]==GraphicsProfile.CUSTOM)edit.putInt("ram",LIMITS[value[2]]).putBoolean("target60",value[0]==1)
-                    .putBoolean("replay",value[3]==1).putInt("renderer",value[7]).putInt("scaleIndex",value[9]);
+                    .putBoolean("replay",value[3]==1).putInt("renderer",value[7]);
+            int docked=value[9]==GraphicsOptions.DOCKED?1:0;
+            if(value[8]==GraphicsProfile.CUSTOM&&docked==0)edit.putInt("scaleIndex",value[9]);
             if(!edit.commit())throw new IOException();
-            if(value[1]!=saved[1]||value[4]!=saved[4]||value[5]!=saved[5]||value[6]!=saved[6])
-                PadOptions.save(root,value[1],value[4],value[5],value[6]);
+            if(value[1]!=saved[1]||value[4]!=saved[4]||value[5]!=saved[5]||value[6]!=saved[6]||value[9]!=saved[9])
+                PadOptions.save(root,value[1],value[4],value[5],value[6],docked);
             // Another renderer is a new try for a phone on safer graphics.
             if(value[7]!=saved[7])SafeStart.reset(activity);
             config=new GraphicsOptions(activity);
@@ -80,7 +83,7 @@ final class SettingsScreen extends MenuScreen {
             case 2:return value[i]==0?"AUTO ("+auto+" MiB)":LIMITS[value[i]]+" MiB";
             case 7:return GraphicsOptions.MODES[value[i]];
             case 8:return config.device.name(value[8]);
-            case 9:return new String[]{"1x  /  720p","0.75x  /  540p","0.625x  /  450p","0.5x  /  360p"}[value[9]];
+            case 9:return new String[]{"1x  /  720p","0.75x  /  540p","0.625x  /  450p","0.5x  /  360p","DOCKED  /  1080p"}[value[9]];
             case 5:return value[i]+"%";
             case 10:return value[i]==1?"8-BIT  /  TEST":"ORIGINAL  /  16-BIT";
             case 11:return value[i]==0?"ORIGINAL  /  100%":GraphicsOptions.SHADOWS[value[i]]+"%";
@@ -171,6 +174,8 @@ final class SettingsScreen extends MenuScreen {
         String hint=notes[selected];
         if(selected==3 && value[3]==1 && config.limit(LIMITS[value[2]])<256)
             hint="Render thread will stay off until the buffer budget reaches 256 MiB.";
+        if(selected==9 && value[9]==GraphicsOptions.DOCKED)
+            hint="Renders in 1080p like a docked Switch. Cleaner edges, uses more GPU.";
         if(selected==7){
             switch(value[7]){
                 case 0:hint="Original 0.8 presentation. Use if the image or controls look wrong.";break;

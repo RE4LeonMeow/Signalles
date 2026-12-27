@@ -42,9 +42,9 @@ final class Drivers {
         }
         return list;
     }
-    /** "mali", or "a67" for Adreno 6xx and 7xx. */
+    /** "mali" for MaliSX2, "panvk", or "a67" for Adreno 6xx and 7xx. */
     static boolean fits(String kind){
-        return kind.equals("mali")?compatible(true,0):GpuChoice.adreno()>0 && kind.indexOf(Character.forDigit(GpuChoice.adreno()/100,10))>0;
+        return kind.equals("mali")||kind.equals("panvk")?compatible(kind,kind.equals("panvk")?31:0):GpuChoice.adreno()>0 && kind.indexOf(Character.forDigit(GpuChoice.adreno()/100,10))>0;
     }
     private static File details(Context c,String id){return new File(home(c),id+".json");}
     static boolean downloaded(Context c,String id){return details(c,id).isFile() && new File(home(c),id).isDirectory();}
@@ -81,10 +81,12 @@ final class Drivers {
         Files.deleteIfExists(current(c).toPath());
         Files.deleteIfExists(pending(c).toPath());
     }
-    static boolean compatible(boolean mali,int api) {
-        return api<=Build.VERSION.SDK_INT && (mali?
-            GpuChoice.gpu.matches("(?i).*Mali[- ]G(57|68|77|78|78AE|310|510|610|710|615|715|620|720)\\b.*")
-            :GpuChoice.adreno()>0);
+    static String kind(JSONObject row){return row.optBoolean("panvk")?"panvk":row.optBoolean("mali")?"mali":"adreno";}
+    static boolean compatible(String kind,int api) {
+        return api<=Build.VERSION.SDK_INT && (
+            kind.equals("mali")?GpuChoice.gpu.matches("(?i).*Mali[- ]G(57|68|77|78|78AE|310|510|610|710|615|715|620|720)\\b.*"):
+            kind.equals("panvk")?GpuChoice.gpu.matches("(?i).*(Mali|Immortalis)[- ]G(31|51|52|57|68|71|72|76|77|78|610|615|710|715|720|925|1-Ultra)\\b.*"):
+            GpuChoice.adreno()>0);
     }
     static String choose(Context c, InputStream src, JSONObject bundled) throws Exception {
         if(src==null) throw new IOException("No file");
@@ -110,10 +112,13 @@ final class Drivers {
                 String lib=meta.getString("libraryName");
                 boolean mali=lib.equalsIgnoreCase("libvulkan_malisx2.so") ||
                         meta.optString("name").toLowerCase(Locale.ROOT).contains("malisx2");
+                boolean panvk=lib.equalsIgnoreCase("libvulkan_panfrost.so") ||
+                        meta.optString("name").toLowerCase(Locale.ROOT).contains("panvk");
+                row.put("mali",mali).put("panvk",panvk);
                 int api=meta.optInt("minApi",0);
-                if(!compatible(mali,api)) throw new IllegalArgumentException("Incompatible GPU or Android version");
-                row.put("mali",mali).put("api",api);
-                row.put("name",bundled!=null?bundled.getString("name"):mali?"Imported MaliSX2":"Imported Adreno");
+                if(!compatible(kind(row),api)) throw new IllegalArgumentException("Incompatible GPU or Android version");
+                row.put("api",api);
+                row.put("name",bundled!=null?bundled.getString("name"):panvk?"Imported PanVK":mali?"Imported MaliSX2":"Imported Adreno");
                 return lib;
             });
             File dest=new File(base,id);
@@ -134,7 +139,7 @@ final class Drivers {
         try {
             JSONObject row=selection(c);
             GpuChoice.detect();
-            if(!compatible(row.getBoolean("mali"),row.getInt("api"))) return;
+            if(!compatible(kind(row),row.getInt("api"))) return;
             String id=row.getString("dir"), lib=row.getString("lib");
             if(!id.matches("[a-f0-9]{64}") || !lib.matches("[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}\\.so")) return;
             File dir=new File(home(c),id);

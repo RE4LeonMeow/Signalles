@@ -137,6 +137,9 @@ final class Pack {
                 if (old.exists() && !old.renameTo(target)) throw new IOException("Restore failed");
                 throw new IOException("Cannot activate data");
             }
+            // Exported saves and a save waiting to be imported belong to the player, not to the game data.
+            File saves=new File(old,"saves");
+            if(saves.isDirectory() && !saves.renameTo(new File(target,"saves")))throw new IOException("Cannot keep the exported saves");
             clean(old);
     }
 }

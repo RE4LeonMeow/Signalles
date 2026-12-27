@@ -51,9 +51,14 @@ abstract class MenuScreen extends ViewGroup {
         setBackgroundColor(INK);setWillNotDraw(false);
         font=Typeface.createFromAsset(a.getAssets(),"font/Silver.ttf");
         setOnApplyWindowInsetsListener((v,i)->{
-            Insets cut=i.getInsets(WindowInsets.Type.displayCutout());
-            setPadding(cut.left,cut.top,cut.right,cut.bottom);return i;
+            cutout(v,i);return i;
         });
+    }
+    /** Keeps the page clear of the camera hole. */
+    static void cutout(View v,WindowInsets i){
+        DisplayCutout cut=i.getDisplayCutout();
+        if(cut==null)v.setPadding(0,0,0,0);
+        else v.setPadding(cut.getSafeInsetLeft(),cut.getSafeInsetTop(),cut.getSafeInsetRight(),cut.getSafeInsetBottom());
     }
     void close(){activity.closeOptions();}
     void focusOption(int index){}

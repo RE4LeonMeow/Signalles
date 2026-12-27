@@ -12,6 +12,16 @@ def patch(name,data,change):
     if(q.turn!=0.0)p=vec2(-p.y,p.x)*q.turn;
     gl_Position=vec4(p,0.0,1.0);''')
     if name!='dm/android/gfx_vk_present.c':return data
+    # Android can make more window images than the driver was asked for, up to 64. The stock engine had room for 8:
+    # a Helio G100 phone with a 120 Hz screen got more and crashed in the first second, with any driver.
+    data=change(data,'static VkImage g_simg[8];','static VkImage g_simg[64];')
+    data=change(data,'static VkImageView g_sview[8];','static VkImageView g_sview[64];')
+    data=change(data,'VkFramebuffer fb[8]; VkImageView fbview[8]; VkExtent2D fbext[8];','VkFramebuffer fb[64]; VkImageView fbview[64]; VkExtent2D fbext[64];')
+    data=change(data,'for (int i = 0; i < 8; i++) { if (g_ov.fb[i])','for (int i = 0; i < 64; i++) { if (g_ov.fb[i])')
+    data=change(data,'if (idx >= 8 || !ov_rp())','if (idx >= 64 || !ov_rp())')
+    data=change(data,'g_nsimg = 8; vkGetSwapchainImagesKHR','g_nsimg = 64; vkGetSwapchainImagesKHR')
+    # SIGNALLESS_IMAGES asks for more images than needed, to test this on other phones.
+    data=change(data,'n = caps.maxImageCount;\n    int want = 1;','n = caps.maxImageCount;\n    { const char *e = getenv("SIGNALLESS_IMAGES"); int v = e ? atoi(e) : 0; if (v > (int)n && v <= 64) n = caps.maxImageCount && (uint32_t)v > caps.maxImageCount ? caps.maxImageCount : (uint32_t)v; }\n    int want = 1;')
     # Keep one descriptor per flight slot. Existing sr_ready() handles recreation,
     # image ownership and the fence before a slot's descriptor can be updated.
     data=change(data,'float pos[4], uv[4], alpha; } ov_quad;',

@@ -11,7 +11,7 @@ def run(*args):
 inc=[dm/p for p in ('android','android/compat/include','host','gfx/nvn','gfx/tex','gfx/nvn/include','third_party/vulkan-headers/include')]
 inc.append(work/'gen/0100307018934000')
 obj=work/'diagnostic.o'
-run(clang,'--target=aarch64-linux-android31','-O2','-fPIC','-fvisibility=hidden','-ffixed-x18',
+run(clang,'--target=aarch64-linux-android29','-O2','-fPIC','-fvisibility=hidden','-ffixed-x18',
     '-DDM_ANDROID=1','-DDM_RELEASE=1','-D_GNU_SOURCE','-include','darwin_compat.h','-include','dm_settings.h',
     *['-I'+str(p) for p in inc],'-c',root/'native/display_test.c','-o',obj)
 test=work/'libdmtest.so'

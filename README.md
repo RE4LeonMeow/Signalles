@@ -2,13 +2,13 @@
 
 Signalles is an unofficial native port of SIGNALIS for Android. It runs the game's own code directly on your phone, with touch controls, controller support and a launcher in the style of the game.
 
-**1.0** · SIGNALIS 1.4 · Android arm64 · `xyz.signalis.meow`
+**1.01** · SIGNALIS 1.4 · Android arm64 · `xyz.signalis.meow`
 
 This repository contains the source code and launcher assets. The game, update, keys and APK are separate.
 
 ## Requirements
 
-- Android 12 or later on a 64-bit ARM phone with Vulkan.
+- Android 10 or later on a 64-bit ARM phone with Vulkan.
 - Your own SIGNALIS base game, the 1.4 update and your prod.keys.
 - About 5.5 GB of free space.
 
@@ -32,6 +32,8 @@ If the game runs slowly:
 - Close other apps and let the phone cool down.
 - Try another driver under **Drivers**. If it doesn't start, Signalles goes back to the System driver.
 
+The game runs in 720p by default, like a handheld Switch. You can set **Options → Display → Render Scale** to 1080p. That's the game's own docked mode, not upscaling. Edges get a bit cleaner and it uses more GPU. The rooms look almost the same, SIGNALIS draws them as low resolution pixel art on purpose.
+
 The **Your Phone** box in Options shows your free RAM, power saving and heat.
 
 ## Controls
@@ -41,6 +43,12 @@ Touch controls are on by default. You can move, resize or hide them in **Options
 Controllers work in the game and in the launcher. To change buttons, open **Controller Editor**, pick a game button and press the one you want on your controller. Hold a row to clear it.
 
 To leave the game, tap the menu button at the top and choose **Game → Return to launcher**. Save first.
+
+## Saves
+
+Open **Import → Saves** to back up your save as a ZIP or to load one. A SIGNALIS save dumped from a Switch works too, put it in a ZIP first.
+
+An imported save is used the next time you tap **Play**. Your old save is kept: open the menu in the game and choose **Game → Import save** to get it back.
 
 ## Something went wrong?
 
@@ -99,11 +107,11 @@ Made by 4wu4 (RE4LeonMeow). SIGNALIS is by rose-engine.
 - [nx2android](https://github.com/shirai91/nx2android) by shirai91 and contributors, built on nxnative by seedds
 - MikuXandroidevolved and MikuXAndroid Port Kit
 - Ryujinx shader translator
-- [MaliSX2](https://github.com/bmdhacks/malisx2) by bmdhacks, and the Turnip drivers
+- [MaliSX2](https://github.com/bmdhacks/malisx2) by bmdhacks, [PanVK for Mali](https://github.com/JimVulkan/mali-panvk) by JimVulkan, and the Turnip drivers
 - Silver font by [Poppy Works](http://poppy.works/)
 
 AI was used to help optimize the port and to find and fix major bugs. Signalles is AI-assisted, not vibecoded.
 
-Playtesters: tokyoteddybear_, natnat11191010, ItzRealNiko, itsjordancore, arepademortadela, alrfahad, volatlaxolotl, pinapile383, 250bomboclat_chickennuggets and kittyomaybe. Thank you!
+Playtesters: tokyoteddybear_, natnat11191010, ItzRealNiko, itsjordancore, arepademortadela, alrfahad, volatlaxolotl, pinapile383, 250bomboclat_chickennuggets, kittyomaybe and inarione1. Thank you!
 
 Dedicated to vee.

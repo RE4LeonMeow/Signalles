@@ -1,7 +1,9 @@
-# GPU (mali, or Adreno series)	name	note	MB	SHA-256	address
+# GPU (mali, panvk, or Adreno series)	name	note	MB	SHA-256	address
 mali	MaliSX2 0.8.1	Newer build. Not tested with SIGNALIS.	4.2	b06476a8e5802908bf6844b11e2687bf39176c235499b8ead5e065541f092124	https://github.com/bmdhacks/malisx2/releases/download/v0.8.1/malisx2-0.8.1-62af14b8d4.zip
 mali	MaliSX2 0.8.0	Newer build. Not tested with SIGNALIS.	4.2	4e5c3f5b6bd645ce06eccaee2028599f10bdd48abfcd76b1741bd5987797da5d	https://github.com/bmdhacks/malisx2/releases/download/v0.8.0/malisx2-0.8.0-84810ddf7f.zip
 mali	MaliSX2 0.7.3	Newer build. Not tested with SIGNALIS.	4.1	27ad8a34f0775dad70915b18e546a6a92c82167d1e2bf05060c1ca965675aea2	https://github.com/bmdhacks/malisx2/releases/download/v0.7.3/malisx2-0.7.3-f9d671ef62.zip
+panvk	PanVK r11	By JimVulkan. Experimental. Only the title screen was tested, on a Mali-G57.	4.7	fb2ddaa2456988e458fc39ece5ede507729c22f138477f481e185d38596b8dc3	https://github.com/JimVulkan/mali-panvk/releases/download/v1.7.0/mali-panvk-27.0.0-devel-r11.zip
+panvk	PanVK r10	By JimVulkan, older. Experimental, not tested with SIGNALIS.	4.6	7e97db4d79d81ec9461d1e0676b62a865561cb56e21c151693aa25ffbe749f1c	https://github.com/JimVulkan/mali-panvk/releases/download/v1.6.0/mali-panvk-27.0.0-devel-r10.zip
 a678	Turnip stable 2	Mesa 26.2. Try this one first. Not tested with SIGNALIS.	2.5	426846964f9b9c3f182b9298a805e85c1f062a590f622cf4ddc9b0b5934a581e	https://github.com/whitebelyash/freedreno_turnip-CI/releases/download/stu_v2/stable-turnip-V2.zip
 a678	Turnip stable 1	Mesa 26.2.0. Not tested with SIGNALIS.	2.5	22337708bc628b24983321582f2382bac40ecb2e7cc3a580340eda31b66571a3	https://github.com/whitebelyash/freedreno_turnip-CI/releases/download/stu_v1/stable-turnip-V1.zip
 a678	Turnip V32	Newest build, less tested. Not tested with SIGNALIS.	2.5	a40b086926916e3960c832fce3014c26ec946b956c46681a726d927e2700ad10	https://github.com/whitebelyash/freedreno_turnip-CI/releases/download/tu_v32/mainline-turnip-V32.zip
