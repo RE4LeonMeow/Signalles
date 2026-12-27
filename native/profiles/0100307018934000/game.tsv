@@ -1,0 +1,20 @@
+name	SIGNALIS
+title_id	0100307018934000
+program_id	0100307018934000
+build	v262144	1.4	main=c32a27e10515b7b8c25465b4eacf1b45	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+package	v262144
+shader_versions	v262144
+modules	main subsdk0 sdk
+romfs_marker	Data/globalgamemanagers
+# Virtual address space only. Allow Unity room for its mapping regions and heap.
+mem_reserve	0x2F0000000
+mem_alias	0x200000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+mem_used	0x6600000
+sys_resource	0x1000000
+op_mode	handheld
+pad_layout	full
+fps_target	30
+shader_groups	Data/=unity
+shader_note	SIGNALIS Unity 2020.3.36f1

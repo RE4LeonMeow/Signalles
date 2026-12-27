@@ -1,0 +1,30 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="xyz.signalis.meow" android:versionCode="26" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00401000" android:required="false"/>
+    <application android:name=".PlaytestApp" android:label="Signalles" android:icon="@drawable/icon" android:allowBackup="false"
+        android:extractNativeLibs="true" android:enableOnBackInvokedCallback="false"
+        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <provider android:name=".LogProvider" android:authorities="xyz.signalis.meow.playtest"
+            android:exported="false" android:grantUriPermissions="true"/>
+        <activity android:name=".Launcher" android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|uiMode|density|screenLayout|keyboard|navigation"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".Host" android:process=":host" android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|uiMode|density|screenLayout|keyboard|navigation|touchscreen|locale|layoutDirection|fontScale|colorMode"
+            android:exported="false">
+            <meta-data android:name="android.app.lib_name" android:value="dmhost"/>
+        </activity>
+        <activity android:name=".DisplayTest" android:process=":test" android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|uiMode|density|screenLayout|keyboard|navigation|touchscreen|locale|layoutDirection|fontScale|colorMode"
+            android:exported="false">
+            <meta-data android:name="android.app.lib_name" android:value="dmtest"/>
+        </activity>
+    </application>
+</manifest>

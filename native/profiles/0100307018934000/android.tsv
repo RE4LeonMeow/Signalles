@@ -1,0 +1,8 @@
+status	experimental
+package	xyz.signalis.meow
+orientation	landscape
+setting	overlay=1
+setting	docked=0
+setting	opacity=20
+setting	display=0
+pacing	fixed30
